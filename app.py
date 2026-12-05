@@ -39,6 +39,9 @@ def main() -> None:
             ),
         ]
     )
+    st.sidebar.caption(
+        ":material/dark_mode: Dark mode: open the menu (⋮, top right) and choose Dark."
+    )
     nav.run()
 
 

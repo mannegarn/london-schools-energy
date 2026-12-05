@@ -1,9 +1,17 @@
-[theme]
-base = "light"
+# Light and dark themes. The app follows the viewer's system setting, and the
+# menu (top right) lets them switch between System, Light and Dark.
+
+[theme.light]
 primaryColor = "#2b6cb0"
 backgroundColor = "#ffffff"
 secondaryBackgroundColor = "#f4f7fb"
 textColor = "#1e293b"
+
+[theme.dark]
+primaryColor = "#60a5fa"
+backgroundColor = "#0e1117"
+secondaryBackgroundColor = "#1a1f2b"
+textColor = "#e2e8f0"
 
 [browser]
 gatherUsageStats = false

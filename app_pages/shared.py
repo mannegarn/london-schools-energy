@@ -91,18 +91,20 @@ def phase_medians(df: pl.DataFrame, col: str) -> dict[str, float | None]:
 
 
 def style_fig(fig: go.Figure, height: int = 380) -> go.Figure:
-    """Apply a clean, consistent look to a Plotly figure."""
+    """Apply a clean, consistent look to a Plotly figure.
+
+    Background, text and grid colours are left to Streamlit's chart theme, so
+    charts follow the app's light or dark mode.
+    """
     fig.update_layout(
         height=height,
-        template="plotly_white",
         margin={"l": 10, "r": 30, "t": 40, "b": 40},
         font={"size": 13},
         title_font={"size": 15},
-        hoverlabel={"bgcolor": "white"},
         legend={"orientation": "h", "y": 1.08, "x": 0.0, "title": None},
     )
-    fig.update_xaxes(gridcolor="#eef2f6", zeroline=False)
-    fig.update_yaxes(gridcolor="#eef2f6", zeroline=False)
+    fig.update_xaxes(zeroline=False)
+    fig.update_yaxes(zeroline=False)
     return fig
 
 

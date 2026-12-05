@@ -8,9 +8,9 @@ A Streamlit + Plotly app with three pages in the sidebar:
 
 - **About:** what the project is for, headline numbers, and what I found so far.
 - **Data overview:** a flow chart from the two source datasets to matched schools, what data is available and what is missing, and the automatic data-quality flags.
-- **Dashboard:** pick a borough to compare it with the rest of London, compare primary and secondary schools, and look up any school.
+- **Dashboard:** compare boroughs (heating vs electricity), compare primary and secondary schools, and look up any school.
 
-Run it locally with `make app`. Work in progress.
+Light and dark mode follow your system setting, or switch in the menu (top right). Run it locally with `make app`. Work in progress.
 
 ## Headline Findings (All 33 London Boroughs, Snapshot to 2026-11-30)
 
