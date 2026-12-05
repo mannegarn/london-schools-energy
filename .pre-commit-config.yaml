@@ -1,0 +1,72 @@
+# Pre-commit configuration (adapted from table-tennis-analytics, trimmed for this repo).
+#
+# Hooks:
+#   1. Generic file hygiene (pre-commit-hooks).
+#   2. gitleaks secret scanning on staged changes.
+#   3. Block local-only & raw-data files (Guidance_files/, data/raw/) even if force-added.
+#   4. Ruff lint/format on commit + pytest on push via `uv run`.
+#
+# Install hooks: make hooks-install
+# Run all hooks: make hooks-run
+
+default_install_hook_types: [pre-commit, pre-push]
+
+repos:
+  # 1. Generic file hygiene
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=2048"]
+      - id: check-ast
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: debug-statements
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+      - id: name-tests-test
+        args: ["--pytest-test-first"]
+      - id: trailing-whitespace
+
+  # 2. Secret scanning
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # 3. Local-only and raw-data files that must never be committed
+  - repo: local
+    hooks:
+      - id: block-local-only-files
+        name: block local-only and raw data files
+        entry: "Local-only or raw data file (contains licensed/private data). Unstage with: git restore --staged <file>"
+        language: fail
+        files: ^(Guidance_files/.*|data/raw/.*|\.claude/.*|AGENTS\.md|CLAUDE\.md)$
+
+  # 4. Python linting, formatting, and pre-push tests
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+        require_serial: true
+
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
+        require_serial: true
+
+      - id: pytest
+        name: pytest
+        entry: uv run pytest
+        language: system
+        pass_filenames: false
+        stages: [pre-push]

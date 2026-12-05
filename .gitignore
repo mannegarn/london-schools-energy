@@ -1,0 +1,27 @@
+# Guidance, AI instructions, and planning notes (local only)
+Guidance_files/
+AGENTS.md
+CLAUDE.md
+.claude/
+
+# Exploratory notebooks (local only)
+notebooks/
+
+# Raw public data (contains Royal Mail / OS IP: addresses & UPRNs — never commit)
+data/raw/
+*.zip
+
+# Python / uv environments
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+.vscode/
+.idea/
