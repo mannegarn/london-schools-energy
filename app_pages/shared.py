@@ -10,7 +10,6 @@ from src.benchmarks import clean_benchmark_filter
 
 BENCHMARKS_PATH = Path("data/processed/school_benchmarks.csv")
 QA_SUMMARY_PATH = Path("data/processed/qa_summary.csv")
-ALL_LONDON = "All London"
 
 # Colourblind-checked palette (dataviz validator, light surface).
 BLUE = "#2b6cb0"  # electricity, main accent
