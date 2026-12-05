@@ -36,8 +36,8 @@ TABLE_COLUMNS: dict[str, str] = {
     "urn": "URN",
 }
 
-df = load_benchmarks()
-clean = clean_schools(df)
+ALL_TYPES = "All schools"
+SMALL_BOROUGH_N = 10  # below this, a borough "median" is only a few schools
 
 st.title("Dashboard")
 st.caption(
@@ -45,13 +45,34 @@ st.caption(
     "schools (valid floor area and real meter readings)."
 )
 
+school_type = st.segmented_control(
+    "School type",
+    [ALL_TYPES, "Primary", "Secondary"],
+    default=ALL_TYPES,
+    required=True,
+    key="school_type",
+    help=(
+        "Filters everything on this page. Primary and Secondary mean mainstream "
+        "schools. All schools also includes special, nursery, all-through, "
+        "alternative provision and sixth-form schools."
+    ),
+)
+
+df = load_benchmarks()
+if school_type != ALL_TYPES:
+    df = df.filter(
+        (pl.col("phase") == school_type) & (pl.col("school_category") == "Mainstream")
+    )
+clean = clean_schools(df)
+type_label = "schools" if school_type == ALL_TYPES else f"{school_type.lower()} schools"
+
 # --- KPI row -----------------------------------------------------------------
 matched_n = df.filter(pl.col("n_dec_blocks") > 0).height
 match_pct = matched_n / df.height * 100.0 if df.height else 0.0
 
 k1, k2, k3, k4 = st.columns(4)
 k1.metric(
-    "State schools",
+    "State " + type_label,
     f"{df.height:,}",
     f"{match_pct:.0f}% found in energy data",
     delta_color="off",
@@ -82,8 +103,9 @@ k4.metric(
 # --- Borough comparison ------------------------------------------------------
 st.subheader("How do boroughs compare?")
 st.write(
-    "Typical energy use per m2 in each borough, split into heating and "
-    "electricity. Most of it is heating. Hover a bar for details."
+    f"Typical energy use per m2 for {type_label} in each borough, split into "
+    "heating and electricity. Numbers in brackets are how many schools with "
+    "clean data each bar is based on. Hover a bar for details."
 )
 
 by_borough = (
@@ -96,14 +118,10 @@ by_borough = (
     .with_columns((pl.col("heat") + pl.col("elec")).alias("total"))
     .sort("total")
 )
-SMALL_BOROUGH_N = 10  # below this, a "median" is really a handful of schools
-names = [
-    f"{name} ({n} school{'s' if n != 1 else ''})" if n < SMALL_BOROUGH_N else name
-    for name, n in by_borough.select("borough_name", "n").rows()
-]
+names = [f"{name} ({n})" for name, n in by_borough.select("borough_name", "n").rows()]
 small = [
-    (name, n)
-    for name, n in by_borough.select("borough_name", "n").rows()
+    f"{name} ({n})"
+    for name, n in by_borough.sort("n").select("borough_name", "n").rows()
     if n < SMALL_BOROUGH_N
 ]
 hover = [
@@ -137,60 +155,72 @@ fig_b.update_layout(barmode="stack", bargap=0.25, xaxis_title="kWh per m2 per ye
 style_fig(fig_b, height=24 * len(names) + 120)
 fig_b.update_layout(legend={"traceorder": "normal"})
 st.plotly_chart(fig_b, width="stretch")
-for name, n in small:
+if small:
     st.caption(
-        f"{name} has only {n} state school{'s' if n != 1 else ''} with clean data, "
-        "so its bar shows that school, not a borough average."
+        f"Fewer than {SMALL_BOROUGH_N} schools: {', '.join(small)}. "
+        "These bars are only a few schools, not a reliable borough average."
     )
+
 
 # --- Phase comparison --------------------------------------------------------
-st.subheader("Primary vs secondary: which uses more?")
-metric_choice = st.segmented_control(
-    "Measure",
-    ["Per m2", "Per pupil"],
-    default="Per m2",
-    required=True,
-    label_visibility="collapsed",
-)
-col = "kwh_per_m2" if metric_choice == "Per m2" else "kwh_per_pupil"
-unit = "kWh per m2 per year" if col == "kwh_per_m2" else "kWh per pupil per year"
+def _phase_comparison() -> None:
+    metric_choice = st.segmented_control(
+        "Measure",
+        ["Per m2", "Per pupil"],
+        default="Per m2",
+        required=True,
+        label_visibility="collapsed",
+    )
+    col = "kwh_per_m2" if metric_choice == "Per m2" else "kwh_per_pupil"
+    unit = "kWh per m2 per year" if col == "kwh_per_m2" else "kWh per pupil per year"
 
-clean_main = clean.filter(pl.col("school_category") == "Mainstream")
-fig_p = go.Figure()
-for ph in MAIN_PHASES:
-    sub = clean_main.filter(pl.col("phase") == ph)
-    if sub.height == 0:
-        continue
-    fig_p.add_trace(
-        go.Box(
-            y=sub[col].to_list(),
-            name=f"{ph} ({sub.height:,})",
-            marker_color=PHASE_COLORS[ph],
-            boxpoints=False,
+    clean_main = clean.filter(pl.col("school_category") == "Mainstream")
+    fig_p = go.Figure()
+    for ph in MAIN_PHASES:
+        sub = clean_main.filter(pl.col("phase") == ph)
+        if sub.height == 0:
+            continue
+        fig_p.add_trace(
+            go.Box(
+                y=sub[col].to_list(),
+                name=f"{ph} ({sub.height:,})",
+                marker_color=PHASE_COLORS[ph],
+                boxpoints=False,
+            )
         )
-    )
-fig_p.update_layout(showlegend=False, yaxis_title=unit)
-style_fig(fig_p, height=400)
+    fig_p.update_layout(showlegend=False, yaxis_title=unit)
+    style_fig(fig_p, height=400)
 
-left, right = st.columns([3, 2], gap="large")
-left.plotly_chart(fig_p, width="stretch")
+    left, right = st.columns([3, 2], gap="large")
+    left.plotly_chart(fig_p, width="stretch")
 
-with right:
-    st.write("")
-    st.markdown(
-        "**How to read it:** the line in each box is the typical (median) school. "
-        "The box covers the middle half of schools. Numbers in brackets are "
-        "school counts."
-    )
-    p_m2 = median(clean_main.filter(pl.col("phase") == "Primary"), "kwh_per_m2")
-    s_m2 = median(clean_main.filter(pl.col("phase") == "Secondary"), "kwh_per_m2")
-    p_pp = median(clean_main.filter(pl.col("phase") == "Primary"), "kwh_per_pupil")
-    s_pp = median(clean_main.filter(pl.col("phase") == "Secondary"), "kwh_per_pupil")
-    st.markdown(
-        f"**Across London:** secondary schools use {fmt(s_m2)} kWh per m2 "
-        f"against {fmt(p_m2)} for primaries, but {fmt(s_pp)} kWh per pupil "
-        f"against {fmt(p_pp)}. Secondaries have labs, halls and more space "
-        "per pupil, so per-pupil use is higher."
+    with right:
+        st.write("")
+        st.markdown(
+            "**How to read it:** the line in each box is the typical (median) "
+            "school. The box covers the middle half of schools. Numbers in "
+            "brackets are school counts."
+        )
+        prim = clean_main.filter(pl.col("phase") == "Primary")
+        sec = clean_main.filter(pl.col("phase") == "Secondary")
+        st.markdown(
+            f"**Across London:** secondary schools use "
+            f"{fmt(median(sec, 'kwh_per_m2'))} kWh per m2 against "
+            f"{fmt(median(prim, 'kwh_per_m2'))} for primaries, but "
+            f"{fmt(median(sec, 'kwh_per_pupil'))} kWh per pupil against "
+            f"{fmt(median(prim, 'kwh_per_pupil'))}. Secondaries have labs, halls "
+            "and more space per pupil, so per-pupil use is higher."
+        )
+
+
+st.subheader("Primary vs secondary: which uses more?")
+if school_type == ALL_TYPES:
+    _phase_comparison()
+else:
+    st.info(
+        "This comparison needs both types. Choose **All schools** at the top "
+        "to see it.",
+        icon=":material/compare_arrows:",
     )
 
 # --- School lookup -----------------------------------------------------------
