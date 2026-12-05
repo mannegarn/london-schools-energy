@@ -1,0 +1,5 @@
+# Runtime dependencies for hosting the Streamlit app (e.g. Streamlit Community Cloud).
+# Local development uses uv and pyproject.toml.
+polars>=1.12.0
+plotly>=6.0.0
+streamlit>=1.68.0
