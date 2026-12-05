@@ -96,7 +96,16 @@ by_borough = (
     .with_columns((pl.col("heat") + pl.col("elec")).alias("total"))
     .sort("total")
 )
-names = by_borough["borough_name"].to_list()
+SMALL_BOROUGH_N = 10  # below this, a "median" is really a handful of schools
+names = [
+    f"{name} ({n} school{'s' if n != 1 else ''})" if n < SMALL_BOROUGH_N else name
+    for name, n in by_borough.select("borough_name", "n").rows()
+]
+small = [
+    (name, n)
+    for name, n in by_borough.select("borough_name", "n").rows()
+    if n < SMALL_BOROUGH_N
+]
 hover = [
     f"{n}<br>Heating {h:.0f} + electricity {e:.0f} kWh/m2<br>{c} clean schools"
     for n, h, e, c in by_borough.select("borough_name", "heat", "elec", "n").rows()
@@ -128,6 +137,11 @@ fig_b.update_layout(barmode="stack", bargap=0.25, xaxis_title="kWh per m2 per ye
 style_fig(fig_b, height=24 * len(names) + 120)
 fig_b.update_layout(legend={"traceorder": "normal"})
 st.plotly_chart(fig_b, width="stretch")
+for name, n in small:
+    st.caption(
+        f"{name} has only {n} state school{'s' if n != 1 else ''} with clean data, "
+        "so its bar shows that school, not a borough average."
+    )
 
 # --- Phase comparison --------------------------------------------------------
 st.subheader("Primary vs secondary: which uses more?")
